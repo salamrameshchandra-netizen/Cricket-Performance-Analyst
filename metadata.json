@@ -1,0 +1,6 @@
+{
+  "name": "Cricket Performance Analyst",
+  "description": "A comprehensive cricket performance tracking and analysis application featuring batting, bowling, and fielding metrics, dynamic visualization charts, and PDF report extraction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
