@@ -9,9 +9,12 @@ interface PerformanceChartsProps {
 }
 
 export default function PerformanceCharts({ player, activeFormat }: PerformanceChartsProps) {
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'batting' | 'bowling' | 'fielding'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | 'comparison' | 'batting' | 'bowling' | 'fielding'>('all');
+  const [compMetric, setCompMetric] = useState<'innings' | 'runs' | 'matches' | 'efficiency'>('innings');
 
-  const formats: MatchType[] = ['T20', 'ODI', 'Test'];
+  const [formatScope, setFormatScope] = useState<'active' | 'all'>('active');
+
+  const formats: MatchType[] = formatScope === 'active' ? [activeFormat] : ['T20', 'ODI', 'Test'];
 
   // Parse stats for all formats
   const chartData = formats.map(f => {
@@ -51,30 +54,233 @@ export default function PerformanceCharts({ player, activeFormat }: PerformanceC
 
   return (
     <div className="space-y-6 text-slate-100">
-      {/* Category Toggle Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/45 p-2 rounded-xl border border-slate-800/60" id="charts-filters-container">
-        <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs font-bold text-slate-350 uppercase tracking-wider font-mono">Chart Category:</span>
+      {/* Scope and Category Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/45 p-3 rounded-xl border border-slate-800/60" id="charts-filters-container">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 mr-1">
+            <BarChart3 className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs font-bold text-slate-350 uppercase tracking-wider font-mono">Scope:</span>
+          </div>
+          <button
+            onClick={() => setFormatScope('active')}
+            className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              formatScope === 'active'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 bg-slate-950/40 hover:bg-slate-950 border border-slate-800/60'
+            }`}
+          >
+            Only {activeFormat}
+          </button>
+          <button
+            onClick={() => setFormatScope('all')}
+            className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              formatScope === 'all'
+                ? 'bg-emerald-700 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200 bg-slate-950/40 hover:bg-slate-950 border border-slate-800/60'
+            }`}
+          >
+            All Formats Compare
+          </button>
         </div>
-        <div className="flex gap-1">
-          {(['all', 'batting', 'bowling', 'fielding'] as const).map(cat => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`py-1.5 px-3.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                selectedCategory === cat
-                  ? 'bg-emerald-700 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200 bg-slate-950/40 hover:bg-slate-950/80 border border-slate-800'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-slate-350 uppercase tracking-wider font-mono">Category:</span>
+          <div className="flex flex-wrap gap-1">
+            {(['all', 'comparison', 'batting', 'bowling', 'fielding'] as const).map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`py-1.5 px-3 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
+                  selectedCategory === cat
+                    ? 'bg-indigo-700 text-white shadow-md'
+                    : 'text-slate-400 hover:text-slate-200 bg-slate-950/40 hover:bg-slate-950/80 border border-slate-800'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" id="performance-charts-grid">
+        {/* BATTING & BOWLING FORMAT COMPARISON */}
+        {(selectedCategory === 'all' || selectedCategory === 'comparison') && (
+          <div className="bg-[#111625] border border-slate-800 rounded-xl p-5 shadow-lg space-y-5 lg:col-span-2" id="format-comparison-chart-card">
+            <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800/80 pb-3 gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="bg-emerald-950/70 p-1.5 rounded-lg text-emerald-400">
+                  <BarChart3 className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-100">Batting vs Bowling Format Comparison</h3>
+                  <p className="text-[10px] text-slate-400">Interactive comparison of Batting and Bowling metrics side-by-side</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 bg-slate-950/65 p-1 rounded-lg border border-slate-900">
+                {(['innings', 'runs', 'matches', 'efficiency'] as const).map(met => (
+                  <button
+                    key={met}
+                    type="button"
+                    onClick={() => setCompMetric(met)}
+                    className={`text-[10px] px-2 py-1 rounded font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      compMetric === met
+                        ? 'bg-emerald-800 text-white shadow-inner'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/30'
+                    }`}
+                  >
+                    {met === 'efficiency' ? 'Avg/Econ' : met}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Visual content: Comparison Graph */}
+            <div className="h-72 w-full flex flex-col justify-between" id="comparison-chart-body">
+              {/* Plot Area */}
+              <div className="flex-grow flex gap-3 h-full items-stretch">
+                {/* Left Y-Axis Labels */}
+                <div className="flex flex-col justify-between text-[10px] font-mono font-bold text-slate-400 select-none w-10 text-right border-r border-slate-800/80 pr-2 pt-2 pb-8">
+                  <span>100%</span>
+                  <span>75%</span>
+                  <span>50%</span>
+                  <span>25%</span>
+                  <span>0%</span>
+                </div>
+
+                {/* Plot Panel */}
+                <div 
+                  className="flex-grow grid gap-5 sm:gap-14 items-end relative pb-8 border-b border-slate-800/80 pr-2 pl-4 h-full"
+                  style={{ gridTemplateColumns: `repeat(${chartData.length}, minmax(0, 1fr))` }}
+                >
+                  {/* Grid lines */}
+                  <div className="absolute inset-x-0 border-t border-slate-700/15 border-dashed pointer-events-none" style={{ bottom: '25%' }} />
+                  <div className="absolute inset-x-0 border-t border-slate-700/15 border-dashed pointer-events-none" style={{ bottom: '50%' }} />
+                  <div className="absolute inset-x-0 border-t border-slate-700/15 border-dashed pointer-events-none" style={{ bottom: '75%' }} />
+
+                  {chartData.map((data, index) => {
+                    let battVal = 0;
+                    let bowlVal = 0;
+                    let battLabel = '';
+                    let bowlLabel = '';
+                    let battHeightPct = 5;
+                    let bowlHeightPct = 5;
+
+                    const maxInnings = Math.max(...chartData.map(d => Math.max(player.stats[d.format].batting.innings, player.stats[d.format].bowling.innings)), 1);
+                    const maxRuns = Math.max(...chartData.map(d => Math.max(d.batting.runs, d.bowling.runsConceded)), 1);
+                    const maxMatches = Math.max(...chartData.map(d => Math.max(player.stats[d.format].batting.matches, player.stats[d.format].bowling.matches)), 1);
+                    
+                    const maxAvg = Math.max(...chartData.map(d => d.batting.average), 1);
+                    const maxEco = Math.max(...chartData.map(d => d.bowling.economy), 1);
+                    const maxEffValue = Math.max(maxAvg, maxEco, 1);
+
+                    if (compMetric === 'innings') {
+                      battVal = player.stats[data.format].batting.innings;
+                      bowlVal = player.stats[data.format].bowling.innings;
+                      battLabel = `${battVal} Innings Batted`;
+                      bowlLabel = `${bowlVal} Innings Bowled`;
+                      battHeightPct = (battVal / maxInnings) * 100;
+                      bowlHeightPct = (bowlVal / maxInnings) * 100;
+                    } else if (compMetric === 'runs') {
+                      battVal = data.batting.runs;
+                      bowlVal = data.bowling.runsConceded;
+                      battLabel = `${battVal} Runs Scored`;
+                      bowlLabel = `${bowlVal} Runs Conceded`;
+                      battHeightPct = (battVal / maxRuns) * 100;
+                      bowlHeightPct = (bowlVal / maxRuns) * 100;
+                    } else if (compMetric === 'matches') {
+                      battVal = player.stats[data.format].batting.matches;
+                      bowlVal = player.stats[data.format].bowling.matches;
+                      battLabel = `${battVal} Batting Matches`;
+                      bowlLabel = `${bowlVal} Bowling Matches`;
+                      battHeightPct = (battVal / maxMatches) * 100;
+                      bowlHeightPct = (bowlVal / maxMatches) * 100;
+                    } else { // efficiency
+                      battVal = data.batting.average;
+                      bowlVal = data.bowling.economy;
+                      battLabel = `Avg: ${battVal.toFixed(1)}`;
+                      bowlLabel = `Econ: ${bowlVal.toFixed(1)} (RPO)`;
+                      battHeightPct = (battVal / maxEffValue) * 100;
+                      bowlHeightPct = (bowlVal / maxEffValue) * 100;
+                    }
+
+                    battHeightPct = battVal > 0 ? Math.min(100, Math.max(8, battHeightPct)) : 3;
+                    bowlHeightPct = bowlVal > 0 ? Math.min(100, Math.max(8, bowlHeightPct)) : 3;
+
+                    return (
+                      <div key={index} className="flex flex-col items-center justify-end h-full relative group">
+                        {/* Hover support pillar background */}
+                        <div className="absolute inset-x-0 -bottom-8 -top-3 bg-slate-900/10 group-hover:bg-slate-900/40 border border-transparent group-hover:border-slate-800/60 rounded-xl -z-10 transition-all duration-200" />
+
+                        {/* Beautiful interactive comparison tooltip */}
+                        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 bg-slate-950 text-white rounded-lg border border-slate-800 text-[10px] py-1.5 px-2.5 w-max opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20 font-mono shadow-2xl text-center mb-1 border-b-2 border-b-emerald-500">
+                          <span className="text-slate-400 font-sans block mb-1 font-bold text-[9px] uppercase tracking-wider">{data.format} Comparison</span>
+                          <span className="text-emerald-400 font-bold block">{battLabel}</span>
+                          <span className="text-sky-450 font-bold block">{bowlLabel}</span>
+                          {compMetric === 'runs' && (
+                            <span className="text-slate-400 font-sans block mt-1 pt-1 border-t border-slate-900 text-[9px]">
+                              Net Run Diff: <span className={battVal - bowlVal >= 0 ? "text-emerald-400 font-extrabold" : "text-rose-450 font-extrabold"}>{battVal - bowlVal >= 0 ? '+' : ''}{battVal - bowlVal} R</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex justify-center items-end gap-3 sm:gap-4 h-full w-full z-10 pb-1">
+                          {/* Batting bar */}
+                          <div className="flex flex-col items-center w-7 sm:w-10 relative">
+                            <span className="text-[9px] font-black text-white bg-emerald-950/80 border border-emerald-800/50 px-1 py-0.5 rounded shadow-sm mb-1 z-10 font-mono">
+                              {battVal > 0 ? (compMetric === 'efficiency' ? battVal.toFixed(0) : battVal) : '-'}
+                            </span>
+                            <div
+                              className="bg-gradient-to-t from-emerald-700 via-emerald-500 to-emerald-400 w-full rounded-t-sm transition-all duration-500 hover:brightness-110 shadow-lg shadow-emerald-950/40 cursor-pointer"
+                              style={{ height: `${battHeightPct}%` }}
+                            />
+                          </div>
+
+                          {/* Bowling bar */}
+                          <div className="flex flex-col items-center w-7 sm:w-10 relative">
+                            <span className="text-[9px] font-black text-white bg-sky-955/85 border border-sky-800/50 px-1 py-0.5 rounded shadow-sm mb-1 z-10 font-mono">
+                              {bowlVal > 0 ? (compMetric === 'efficiency' ? bowlVal.toFixed(1) : bowlVal) : '-'}
+                            </span>
+                            <div
+                              className="bg-gradient-to-t from-sky-700 via-sky-500 to-sky-400 w-full rounded-t-sm transition-all duration-500 hover:brightness-110 shadow-lg shadow-sky-950/40 cursor-pointer"
+                              style={{ height: `${bowlHeightPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Format title label */}
+                        <span className="text-xs font-mono font-black text-slate-100 mt-3 border-b-2 border-transparent group-hover:border-emerald-600 transition-all uppercase tracking-widest">{data.format}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Legends with glowing markers */}
+              <div className="flex items-center justify-center gap-6 text-[11px] font-bold text-slate-300 pt-5 border-t border-slate-900/80 mt-2">
+                <div className="flex items-center gap-1.5 bg-slate-950/30 border border-slate-900 px-2 py-1 rounded-md">
+                  <div className="w-3 h-2.5 bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-sm" />
+                  <span>
+                    {compMetric === 'innings' && 'Batting Innings Batted'}
+                    {compMetric === 'runs' && 'Runs Scored'}
+                    {compMetric === 'matches' && 'Batting Matches Played'}
+                    {compMetric === 'efficiency' && 'Batting Average'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 bg-slate-950/30 border border-sky-950 px-2 py-1 rounded-md">
+                  <div className="w-3 h-2.5 bg-gradient-to-r from-sky-600 to-sky-400 rounded-sm" />
+                  <span>
+                    {compMetric === 'innings' && 'Bowling Innings Bowled'}
+                    {compMetric === 'runs' && 'Runs Conceded (Bowling)'}
+                    {compMetric === 'matches' && 'Bowling Matches Played'}
+                    {compMetric === 'efficiency' && 'Bowling Economy (Lower is Better)'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 1. BATTING CHARTS */}
         {(selectedCategory === 'all' || selectedCategory === 'batting') && (
           <div className="bg-[#111625] border border-slate-800 rounded-xl p-5 shadow-lg space-y-5" id="batting-chart-card">
@@ -105,7 +311,10 @@ export default function PerformanceCharts({ player, activeFormat }: PerformanceC
                 </div>
 
                 {/* Plot Area */}
-                <div className="flex-grow grid grid-cols-3 gap-6 sm:gap-10 items-end relative pb-8 border-b border-slate-800/80 pr-2 pl-4 h-full">
+                <div 
+                  className="flex-grow grid gap-6 sm:gap-10 items-end relative pb-8 border-b border-slate-800/80 pr-2 pl-4 h-full"
+                  style={{ gridTemplateColumns: `repeat(${chartData.length}, minmax(0, 1fr))` }}
+                >
                   {/* Grid horizontal guidelines */}
                   <div className="absolute inset-x-0 border-t border-slate-700/25 border-dashed" style={{ bottom: '25%' }} />
                   <div className="absolute inset-x-0 border-t border-slate-700/25 border-dashed" style={{ bottom: '50%' }} />
@@ -207,7 +416,10 @@ export default function PerformanceCharts({ player, activeFormat }: PerformanceC
                 </div>
 
                 {/* Plot Area */}
-                <div className="flex-grow grid grid-cols-3 gap-6 sm:gap-10 items-end relative pb-8 border-b border-slate-800/80 pr-2 pl-4 h-full">
+                <div 
+                  className="flex-grow grid gap-6 sm:gap-10 items-end relative pb-8 border-b border-slate-800/80 pr-2 pl-4 h-full"
+                  style={{ gridTemplateColumns: `repeat(${chartData.length}, minmax(0, 1fr))` }}
+                >
                   {/* Grid horizontal guidelines */}
                   <div className="absolute inset-x-0 border-t border-slate-700/25 border-dashed" style={{ bottom: '25%' }} />
                   <div className="absolute inset-x-0 border-t border-slate-700/25 border-dashed" style={{ bottom: '50%' }} />
@@ -295,7 +507,10 @@ export default function PerformanceCharts({ player, activeFormat }: PerformanceC
             </div>
 
             {/* Visual Fielding Stats comparison lines with higher contrast and larger bars */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            <div 
+              className="grid gap-6 pt-2"
+              style={{ gridTemplateColumns: chartData.length === 1 ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))' }}
+            >
               {chartData.map((data, idx) => (
                 <div key={idx} className="bg-slate-950/70 border border-slate-900 shadow-xl p-5 rounded-xl space-y-4 ring-1 ring-slate-800/50">
                   <div className="flex items-center justify-between border-b border-slate-900 pb-2.5">
